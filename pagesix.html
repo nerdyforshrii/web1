@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Marauder's Map - Unlocked</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=MedievalSharp&display=swap" rel="stylesheet">
+    
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background-color: #e8d6b3; 
+            background-image: url('https://www.transparenttextures.com/patterns/aged-paper.png');
+            font-family: 'IM Fell English SC', serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        /* --- UPGRADED MAP BACKGROUND --- */
+        .map-container {
+            width: 95%;
+            max-width: 1000px;
+            height: 90%;
+            position: relative;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            
+            background: 
+                linear-gradient(rgba(101, 67, 33, 0.08) 2px, transparent 2px),
+                linear-gradient(90deg, rgba(101, 67, 33, 0.08) 2px, transparent 2px),
+                transparent;
+            background-size: 50px 50px;
+            border: 3px solid #4a2e15;
+            outline: 1px solid #4a2e15;
+            outline-offset: 4px;
+            border-radius: 2px;
+            
+            box-shadow: 
+                inset 150px 0 100px -100px rgba(0,0,0,0.1),
+                inset -150px 0 100px -100px rgba(0,0,0,0.1),
+                0 15px 40px rgba(0,0,0,0.4);
+            
+            -webkit-mask-image: radial-gradient(circle at center, black 0%, transparent 0%);
+            mask-image: radial-gradient(circle at center, black 0%, transparent 0%);
+            -webkit-mask-size: 300% 300%;
+            mask-size: 300% 300%;
+            -webkit-mask-position: center;
+            mask-position: center;
+            transition: -webkit-mask-image 2.5s ease-out;
+            transition: mask-image 2.5s ease-out;
+        }
+
+        .map-container::before, .map-container::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(to right, rgba(0,0,0,0.1), rgba(255,255,255,0.2));
+            z-index: 1;
+            pointer-events: none;
+        }
+        .map-container::before { left: 33.33%; }
+        .map-container::after { right: 33.33%; }
+
+        .revealed {
+            -webkit-mask-image: radial-gradient(circle at center, black 100%, transparent 150%);
+            mask-image: radial-gradient(circle at center, black 100%, transparent 150%);
+        }
+
+        .swear-text {
+            font-size: clamp(2rem, 4vw, 3rem);
+            color: #4a2e15;
+            opacity: 0.8;
+            transition: opacity 1s ease;
+            position: absolute;
+            z-index: 10;
+            pointer-events: none;
+            text-shadow: 0px 0px 10px #e8d6b3;
+        }
+        .revealed .swear-text { opacity: 0; }
+
+        .hidden-content {
+            opacity: 0;
+            transition: opacity 1.5s ease-in 1s;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .revealed .hidden-content {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        h1 {
+            color: #600000; 
+            font-size: clamp(3rem, 7vw, 5rem);
+            margin: 0;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 0px rgba(0,0,0,0.2);
+            letter-spacing: 3px;
+        }
+        .credits {
+            color: #311d0e;
+            font-size: clamp(1.1rem, 2vw, 1.4rem);
+            margin: 5px 0;
+            letter-spacing: 1px;
+        }
+        .dynamic-names {
+            font-size: clamp(2.5rem, 5vw, 3.5rem);
+            color: #4a2e15;
+            font-weight: bold;
+            margin-top: 30px;
+            border-top: 2px solid rgba(74, 46, 21, 0.4);
+            border-bottom: 2px solid rgba(74, 46, 21, 0.4);
+            padding: 15px 0;
+        }
+
+        .room-label {
+            position: absolute;
+            font-size: 1.2rem;
+            color: #4a2e15;
+            opacity: 0.7;
+            border: 1px solid rgba(74, 46, 21, 0.3);
+            padding: 5px 10px;
+            background: rgba(232, 214, 179, 0.5);
+        }
+        #room-insidejokes { top: 15%; left: 8%; transform: rotate(0deg); }
+        #room-gossip { bottom: 15%; right: 10%; transform: rotate(0deg); }
+
+        /* --- THE FOOTPRINT TRAIL MAGIC --- */
+        .footstep-path {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .shoe {
+            width: 10px;
+            height: 22px;
+            background-color: #311d0e;
+            position: absolute;
+            opacity: 0;
+        }
+        .shoe.left { 
+            border-radius: 50% 50% 10% 10% / 60% 60% 40% 40%; 
+            margin-left: -8px; 
+            margin-top: 5px; 
+        }
+        .shoe.right { 
+            border-radius: 50% 50% 10% 10% / 60% 60% 40% 40%; 
+            margin-left: 8px; 
+            margin-top: -5px; 
+        }
+
+        .moving-name {
+            position: absolute;
+            font-size: 1.2rem;
+            color: #600000;
+            font-weight: bold;
+            white-space: nowrap;
+            opacity: 0;
+            transform: translate(-50%, -50%);
+        }
+
+        @keyframes trailFade {
+            0% { opacity: 0; transform: scale(0.5); }
+            15% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 0.7; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes finalStep {
+            0% { opacity: 0; transform: scale(0.5); }
+            100% { opacity: 0.7; transform: scale(1); }
+        }
+
+        /* Adjusted moving paths for 12 steps */
+        @keyframes walkName1 {
+            0% { top: 90%; left: 5%; opacity: 0; }
+            5% { opacity: 1; }
+            95% { top: 55%; left: 43%; opacity: 1; }
+            100% { top: 55%; left: 43%; opacity: 1; }
+        }
+
+        @keyframes walkName2 {
+            0% { top: 10%; right: 5%; opacity: 0; }
+            5% { opacity: 1; }
+            95% { top: 45%; right: 43%; opacity: 1; }
+            100% { top: 45%; right: 43%; opacity: 1; }
+        }
+
+        /* 12 STEPS FOR YOUR TRAIL (Angle ~45deg) */
+        .step1-y { top: 90%; left: 5%; transform: rotate(45deg); }
+        .step2-y { top: 87%; left: 8%; transform: rotate(45deg); }
+        .step3-y { top: 84%; left: 11%; transform: rotate(45deg); }
+        .step4-y { top: 81%; left: 14%; transform: rotate(45deg); }
+        .step5-y { top: 78%; left: 17%; transform: rotate(45deg); }
+        .step6-y { top: 75%; left: 20%; transform: rotate(45deg); }
+        .step7-y { top: 71%; left: 24%; transform: rotate(45deg); }
+        .step8-y { top: 68%; left: 27%; transform: rotate(45deg); }
+        .step9-y { top: 65%; left: 31%; transform: rotate(45deg); }
+        .step10-y { top: 62%; left: 35%; transform: rotate(45deg); }
+        .step11-y { top: 58%; left: 39%; transform: rotate(45deg); }
+        .step12-y { top: 55%; left: 43%; transform: rotate(45deg); }
+
+        .revealed .step1-y { animation: trailFade 2s forwards 2.5s; }
+        .revealed .step2-y { animation: trailFade 2s forwards 3.0s; }
+        .revealed .step3-y { animation: trailFade 2s forwards 3.5s; }
+        .revealed .step4-y { animation: trailFade 2s forwards 4.0s; }
+        .revealed .step5-y { animation: trailFade 2s forwards 4.5s; }
+        .revealed .step6-y { animation: trailFade 2s forwards 5.0s; }
+        .revealed .step7-y { animation: trailFade 2s forwards 5.5s; }
+        .revealed .step8-y { animation: trailFade 2s forwards 6.0s; }
+        .revealed .step9-y { animation: trailFade 2s forwards 6.5s; }
+        .revealed .step10-y { animation: trailFade 2s forwards 7.0s; }
+        .revealed .step11-y { animation: trailFade 2s forwards 7.5s; }
+        .revealed .step12-y { animation: finalStep 0.5s forwards 8.0s; } /* Stays visible */
+        
+        .revealed .name-1 { animation: walkName1 6s linear forwards 2.5s; }
+
+        /* 12 STEPS FOR BESTIE'S TRAIL (Angle ~-135deg) */
+        .step1-b { top: 10%; right: 5%; transform: rotate(-135deg); }
+        .step2-b { top: 13%; right: 8%; transform: rotate(-135deg); }
+        .step3-b { top: 16%; right: 11%; transform: rotate(-135deg); }
+        .step4-b { top: 19%; right: 14%; transform: rotate(-135deg); }
+        .step5-b { top: 22%; right: 17%; transform: rotate(-135deg); }
+        .step6-b { top: 25%; right: 20%; transform: rotate(-135deg); }
+        .step7-b { top: 29%; right: 24%; transform: rotate(-135deg); }
+        .step8-b { top: 32%; right: 27%; transform: rotate(-135deg); }
+        .step9-b { top: 35%; right: 31%; transform: rotate(-135deg); }
+        .step10-b { top: 38%; right: 35%; transform: rotate(-135deg); }
+        .step11-b { top: 42%; right: 39%; transform: rotate(-135deg); }
+        .step12-b { top: 45%; right: 43%; transform: rotate(-135deg); }
+
+        .revealed .step1-b { animation: trailFade 2s forwards 2.5s; }
+        .revealed .step2-b { animation: trailFade 2s forwards 3.0s; }
+        .revealed .step3-b { animation: trailFade 2s forwards 3.5s; }
+        .revealed .step4-b { animation: trailFade 2s forwards 4.0s; }
+        .revealed .step5-b { animation: trailFade 2s forwards 4.5s; }
+        .revealed .step6-b { animation: trailFade 2s forwards 5.0s; }
+        .revealed .step7-b { animation: trailFade 2s forwards 5.5s; }
+        .revealed .step8-b { animation: trailFade 2s forwards 6.0s; }
+        .revealed .step9-b { animation: trailFade 2s forwards 6.5s; }
+        .revealed .step10-b { animation: trailFade 2s forwards 7.0s; }
+        .revealed .step11-b { animation: trailFade 2s forwards 7.5s; }
+        .revealed .step12-b { animation: finalStep 0.5s forwards 8.0s; } /* Stays visible */
+        
+        .revealed .name-2 { animation: walkName2 6s linear forwards 2.5s; }
+
+        /* Next Button */
+        .managed-btn {
+            position: absolute;
+            bottom: 30px;
+            font-family: 'MedievalSharp', cursive;
+            font-size: 1.2rem;
+            color: #600000;
+            background: rgba(232, 214, 179, 0.8);
+            border: 2px solid #600000;
+            padding: 10px 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            opacity: 0;
+            text-transform: lowercase;
+        }
+        .revealed .managed-btn {
+            animation: finalStep 1s forwards 9.5s; /* Waits for all 12 steps to finish */
+            pointer-events: auto;
+        }
+        .managed-btn:hover {
+            color: #e8d6b3;
+            background-color: #600000;
+        }
+    </style>
+</head>
+<body onclick="revealMagic()">
+
+    <div class="swear-text" id="swearText"></div>
+
+    <div class="map-container" id="mainContainer">
+        
+        <div class="room-label" id="room-insidejokes">Harry Potter dekhni thi naaa apn koo????? ky huaa</div>
+        <div class="room-label" id="room-gossip">Moviee dekho tbb achee se samajh ayega...vrna spoilers leak krta rhunga</div>
+
+        <div class="footstep-path">
+            
+            <div class="shoe left step1-y"></div>
+            <div class="shoe right step2-y"></div>
+            <div class="shoe left step3-y"></div>
+            <div class="shoe right step4-y"></div>
+            <div class="shoe left step5-y"></div>
+            <div class="shoe right step6-y"></div>
+            <div class="shoe left step7-y"></div>
+            <div class="shoe right step8-y"></div>
+            <div class="shoe left step9-y"></div>
+            <div class="shoe right step10-y"></div>
+            <div class="shoe left step11-y"></div>
+            <div class="shoe right step12-y"></div>
+            <div class="moving-name name-1">Shriii</div>
+
+            <div class="shoe left step1-b"></div>
+            <div class="shoe right step2-b"></div>
+            <div class="shoe left step3-b"></div>
+            <div class="shoe right step4-b"></div>
+            <div class="shoe left step5-b"></div>
+            <div class="shoe right step6-b"></div>
+            <div class="shoe left step7-b"></div>
+            <div class="shoe right step8-b"></div>
+            <div class="shoe left step9-b"></div>
+            <div class="shoe right step10-b"></div>
+            <div class="shoe left step11-b"></div>
+            <div class="shoe right step12-b"></div>
+            <div class="moving-name name-2">Nerdyy</div>
+            
+        </div>
+
+        <div class="hidden-content">
+            <h1>The Marauder's Map</h1>
+            <p class="credits"></p>
+            <p class="credits"></p>
+            <p class="credits"></p>
+            <p class="dynamic-names"></p>
+
+            <button class="managed-btn" onclick="nextPage(event)">Thikkey Dekhte hain...</button>
+        </div>
+
+    </div>
+
+    <script>
+        let isRevealed = false;
+
+        function revealMagic() {
+            if (!isRevealed) {
+                const container = document.getElementById("mainContainer");
+                container.classList.add("revealed");
+                isRevealed = true;
+            }
+        }
+
+        function nextPage(event) {
+            event.stopPropagation(); 
+            window.location.href = "pagethala.html";
+        }
+    </script>
+
+</body>
+</html>
